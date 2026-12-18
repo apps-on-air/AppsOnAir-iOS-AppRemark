@@ -1,3 +1,12 @@
+## 1.3.2
+
+* Fixed the remark flow not reopening after it was shown once, when another SDK in the app also swizzles `viewDidDisappear`.
+* New releases are published to the AppsOnAir specs repo instead of CocoaPods Trunk. Add these lines to the top of your `Podfile`:
+    ```ruby
+    source 'https://github.com/apps-on-air/cocoapods-specs.git'
+    source 'https://cdn.cocoapods.org/'
+    ```
+
 ## 1.3.1
 
 * Updated `AppsOnAir-Core` dependency to 1.3.0 (iOS 27 support; drops ReachabilitySwift in favour of `NWPathMonitor`).
