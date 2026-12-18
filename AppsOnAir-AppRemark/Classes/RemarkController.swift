@@ -212,7 +212,11 @@
             NotificationCenter.default.post(
                 name: NSNotification.Name("visibilityChanges"), object: nil,
                 userInfo: ["isPresented": false])
-            self.dismiss(animated: true, completion: nil)
+            // reset once dismissed, so the next shake can open the remark flow again
+            // even if another library breaks the viewDidDisappear hook
+            self.dismiss(animated: true) {
+                isFeedbackInProgress = false
+            }
         }
 
         @objc private func getPodVersion(isAppLink: Bool = false, isAppSync: Bool = false) -> String
