@@ -47,7 +47,7 @@
 
         static let classInit: Void = {
             let originalSelector = #selector(UIViewController.viewDidLoad)
-            let swizzledSelector = #selector(UIViewController.swizzled_viewDidLoad)
+            let swizzledSelector = #selector(UIViewController.appsOnAirRemark_viewDidLoad)
 
             guard
                 let originalMethod = class_getInstanceMethod(
@@ -60,7 +60,7 @@
 
             let originalSelectorViewDidDisappear = #selector(UIViewController.viewDidDisappear(_:))
             let swizzledSelectorViewDidDisappear = #selector(
-                UIViewController.swizzled_viewDidDisappear(_:))
+                UIViewController.appsOnAirRemark_viewDidDisappear(_:))
             method_exchangeImplementations(originalMethod, swizzledMethod)
 
             guard
@@ -75,8 +75,11 @@
 
         }()
 
-        @objc func swizzled_viewDidLoad() {
-            self.swizzled_viewDidLoad()
+        // The hook methods carry an SDK-specific prefix: Objective-C keeps one method per selector,
+        // so a generic name like swizzled_viewDidDisappear: clashes with other SDKs (eg: Gleap)
+        // that swizzle the same method, and the two exchanges undo each other.
+        @objc func appsOnAirRemark_viewDidLoad() {
+            self.appsOnAirRemark_viewDidLoad()
 
             if let name = NSStringFromClass(type(of: self)).components(separatedBy: ".").last {
                 Logger.logInternal("\(viewControllerViewDidLoad) \(name)")
@@ -93,7 +96,7 @@
             }
         }
 
-        @objc private func swizzled_viewDidDisappear(_ animated: Bool) {
+        @objc private func appsOnAirRemark_viewDidDisappear(_ animated: Bool) {
             if let name = NSStringFromClass(type(of: self)).components(separatedBy: ".").last {
 
                 // Check the name and perform actions accordingly
@@ -109,7 +112,7 @@
                     isFeedbackInProgress = false
                 }
             }
-            self.swizzled_viewDidDisappear(animated)
+            self.appsOnAirRemark_viewDidDisappear(animated)
         }
 
         @objc func swizzled_dealloc() {
@@ -157,14 +160,19 @@
                 .editImageTools([.draw, .clip, .textSticker])
 
             ZLEditImageViewController.showEditImageVC(
-                parentVC: self, image: screenshot ?? UIImage()
-            ) { image, Editmodel in
-                NotificationCenter.default.post(
-                    name: NSNotification.Name("visibilityChanges"), object: nil,
-                    userInfo: ["isPresented": true])
-                screenshot = image
-                self.showRemarkScreen(screenshot: screenshot)
-            }
+                parentVC: self, image: screenshot ?? UIImage(),
+                completion: { image, Editmodel in
+                    NotificationCenter.default.post(
+                        name: NSNotification.Name("visibilityChanges"), object: nil,
+                        userInfo: ["isPresented": true])
+                    screenshot = image
+                    self.showRemarkScreen(screenshot: screenshot)
+                },
+                cancelBlock: {
+                    // runs once the editor is dismissed, so the next shake can open it again
+                    // even if another library breaks the viewDidDisappear hook
+                    isFeedbackInProgress = false
+                })
         }
 
         func presentScreenFromTop(
